@@ -33,6 +33,16 @@ async function bootstrap(): Promise<void> {
 }
 
 export default async function handler(req: Request, res: Response) {
+  // A frozen serverless instance can wake up with a closed Mongoose
+  // connection while the cached promise is still resolved. Reconnect before
+  // serving so `/health` and data requests do not see a stale state.
+  if (mongoose.connection.readyState === 0) {
+    ready = bootstrap().catch((error) => {
+      ready = null;
+      throw error;
+    });
+  }
+
   if (!ready) {
     ready = bootstrap().catch((error) => {
       ready = null;
