@@ -1,0 +1,39 @@
+.opencode
+.DS_Store
+
+node_modules
+node_modules/
+.next/
+.next-build/
+out/
+dist/
+build/
+coverage/
+*.log
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+.vercel
+.turbo
+playwright-report/
+test-results/
+worktrees/
+
+# Personal reference material and editor state
+reference/
+.idea/
+.vscode/
+.fleet/
+.history/
+
+# Local packages and certificates
+*.pem
+*.tgz
+
+# Internal planning and agent documents, kept local only
+AGENTS.md
+IMPLEMENTATION_PLAN.md
+STATUS.md

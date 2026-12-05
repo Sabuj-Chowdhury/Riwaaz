@@ -1,0 +1,826 @@
+{
+  "info": {
+    "_postman_id": "8b0f6b2e-3d1f-4a6c-9b2d-riwaaz000001",
+    "name": "Riwaaz API",
+    "description": "Riwaaz storefront and admin API. Base URL: http://localhost:5000. Sign in first; the login request stores accessToken and refreshToken as collection variables. Admin requests use Bearer {{accessToken}}. Multipart requests use form-data with a JSON string `data` field.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Returns 200 when MongoDB is connected, 503 otherwise."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Health responds with 200 or 503\", () => {",
+                  "  pm.expect([200, 503]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API root",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Captures accessToken, refreshToken and adminId on success."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login succeeds\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data) {",
+                  "  pm.collectionVariables.set(\"accessToken\", body.data.accessToken);",
+                  "  pm.collectionVariables.set(\"refreshToken\", body.data.refreshToken);",
+                  "  if (body.data.user) pm.collectionVariables.set(\"adminId\", body.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh-token",
+            "description": "Rotates the token pair. The old refresh token stops working."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Refresh succeeds\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data) {",
+                  "  pm.collectionVariables.set(\"accessToken\", body.data.accessToken);",
+                  "  pm.collectionVariables.set(\"refreshToken\", body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"current-password\",\n  \"newPassword\": \"new-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "description": "Revokes refresh tokens. Update your environment after running."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "description": "Increments tokenVersion and invalidates refresh tokens."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/products?page=1&limit=12&sort=newest",
+            "description": "Public list. Supports search, collection, minPrice, maxPrice, stockStatus, sort, page, limit."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Products list succeeds\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data && body.data.length > 0) {",
+                  "  pm.collectionVariables.set(\"productId\", body.data[0]._id);",
+                  "  pm.collectionVariables.set(\"productSlug\", body.data[0].slug);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin list products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/products/admin?page=1&limit=48",
+            "description": "Phase 2 admin list. Includes DRAFT products and returns status. Optional status, search, stockStatus."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin products list succeeds\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin product detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/products/admin/aariz",
+            "description": "Phase 2 admin detail. Works for DRAFT and PUBLISHED products."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin product detail succeeds\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtered products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/products?collection=new-arrivals&stockStatus=IN_STOCK&minPrice=20000&maxPrice=30000&sort=price-asc&page=1&limit=12"
+          }
+        },
+        {
+          "name": "Product detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/products/{{productSlug}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Product detail succeeds\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data) pm.collectionVariables.set(\"productId\", body.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create product (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "type": "text",
+                  "value": "{\n  \"name\": \"Postman Panjabi\",\n  \"description\": \"Created from the Riwaaz Postman collection.\",\n  \"price\": 25000,\n  \"collections\": [\"{{collectionId}}\"],\n  \"stockStatus\": \"IN_STOCK\",\n  \"status\": \"PUBLISHED\",\n  \"tags\": [\"panjabi\", \"test\"],\n  \"fabric\": \"cotton\",\n  \"careInstructions\": \"Dry clean only.\",\n  \"deliveryInfo\": \"Delivery across Bangladesh within 3\u20135 working days.\",\n  \"returnPolicy\": \"Exchange within 3 days with the original bill.\",\n  \"isFeatured\": false,\n  \"displayOrder\": 25\n}"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/products",
+            "description": "Run Collections \u2192 Create collection first so collectionId is set. Attach one or more images to the files field."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Product created\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data) {",
+                  "  pm.collectionVariables.set(\"productId\", body.data._id);",
+                  "  pm.collectionVariables.set(\"productSlug\", body.data.slug);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update product (multipart)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "type": "text",
+                  "value": "{\n  \"price\": 25500,\n  \"stockStatus\": \"OUT_OF_STOCK\",\n  \"isFeatured\": false,\n  \"deleteImagesUrl\": []\n}"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Delete product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/products/{{productId}}",
+            "description": "Deletes the product, its Cloudinary images and its reviews."
+          }
+        },
+        {
+          "name": "Product reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/products/{{productSlug}}/reviews"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Collections",
+      "item": [
+        {
+          "name": "List collections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/collections"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Collections list succeeds\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data && body.data.length > 0) {",
+                  "  pm.collectionVariables.set(\"collectionId\", body.data[0]._id);",
+                  "  pm.collectionVariables.set(\"collectionSlug\", body.data[0].slug);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin list collections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/collections/admin",
+            "description": "Phase 2 admin list. Includes inactive collections."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin collections list succeeds\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Collection detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/collections/{{collectionSlug}}"
+          }
+        },
+        {
+          "name": "Create collection (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "type": "text",
+                  "value": "{\n  \"name\": \"Postman Collection\",\n  \"description\": \"Created from the Riwaaz Postman collection.\",\n  \"displayOrder\": 4,\n  \"isActive\": true\n}"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/collections"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Collection created\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data) {",
+                  "  pm.collectionVariables.set(\"collectionId\", body.data._id);",
+                  "  pm.collectionVariables.set(\"collectionSlug\", body.data.slug);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update collection (multipart)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "type": "text",
+                  "value": "{\n  \"description\": \"Updated from Postman.\",\n  \"displayOrder\": 4,\n  \"isActive\": true\n}"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/collections/{{collectionId}}"
+          }
+        },
+        {
+          "name": "Delete collection",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/collections/{{collectionId}}",
+            "description": "Returns 409 while products still reference the collection."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Homepage",
+      "item": [
+        {
+          "name": "Get homepage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/homepage"
+          }
+        },
+        {
+          "name": "Admin get raw homepage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/homepage/admin",
+            "description": "Phase 2 admin read. Includes inactive sections and collection ObjectIds."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin homepage read succeeds\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update homepage (multipart)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "type": "text",
+                  "value": "{\n  \"hero\": {\n    \"eyebrow\": \"New Arrivals\",\n    \"title\": \"RIWAAZ, WORN FORWARD\",\n    \"subtitle\": \"Explore the Collection\",\n    \"ctaLabel\": \"Explore the Collection\",\n    \"ctaHref\": \"/products\"\n  },\n  \"sections\": [\n    {\n      \"title\": \"New Arrivals\",\n      \"collection\": \"{{collectionId}}\",\n      \"limit\": 6,\n      \"displayOrder\": 1,\n      \"isActive\": true,\n      \"showShopAll\": true\n    }\n  ]\n}"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/homepage",
+            "description": "Attach an optional hero image. Without a file the existing hero image is kept."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/settings"
+          }
+        },
+        {
+          "name": "Update settings (multipart)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "type": "text",
+                  "value": "{\n  \"email\": \"bdriwaaz@gmail.com\",\n  \"phones\": [\"+880 1632-631133\", \"+880 01843742952\"],\n  \"whatsapp\": \"+8801632631133\",\n  \"messenger\": \"https://m.me/61585639251682\",\n  \"instagram\": \"https://www.instagram.com/riwaaz_bd/\",\n  \"facebook\": \"https://www.facebook.com/p/Riwaaz-BD-61585639251682/\",\n  \"address\": \"Dhaka, Bangladesh\",\n  \"footerBlurb\": \"Riwaaz is a contemporary menswear label rooted in quiet craftsmanship, seasonal storytelling and considered detail.\",\n  \"seoTitle\": \"Riwaaz\",\n  \"seoDescription\": \"Contemporary menswear from Dhaka. Panjabi, festive and signature pieces crafted with intention.\",\n  \"copyright\": \"\u00a9 2026 RIWAAZ. All Rights Reserved.\"\n}"
+                },
+                {
+                  "key": "logoLight",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "logoDark",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "favicon",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/settings"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "List reviews (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reviews?page=1&limit=12",
+            "description": "Optional filters: isVisible=true|false and product=<ObjectId>."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin reviews list succeeds\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data && body.data.length > 0) {",
+                  "  pm.collectionVariables.set(\"reviewId\", body.data[0]._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit review (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"name\": \"Postman Tester\",\n  \"email\": \"tester@example.com\",\n  \"rating\": 5,\n  \"comment\": \"Submitted from the Riwaaz Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/reviews",
+            "description": "Rate limited. Reviews are auto-published."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Review submitted\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body && body.data) pm.collectionVariables.set(\"reviewId\", body.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hide or show review",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isVisible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/v1/reviews/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Delete review",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reviews/{{reviewId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dashboard/stats"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "productSlug",
+      "value": "aariz"
+    },
+    {
+      "key": "collectionId",
+      "value": ""
+    },
+    {
+      "key": "collectionSlug",
+      "value": "new-arrivals"
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    }
+  ]
+}

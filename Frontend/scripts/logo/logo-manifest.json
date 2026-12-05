@@ -1,0 +1,18 @@
+{
+  "source": "public/RIWAAZLogo.png",
+  "note": "Exact supplied artwork, white background removed with a luminance alpha matte.",
+  "variants": {
+    "lockup": {
+      "width": 1208,
+      "height": 791
+    },
+    "wordmark": {
+      "width": 1208,
+      "height": 275
+    },
+    "emblem": {
+      "width": 574,
+      "height": 526
+    }
+  }
+}
